@@ -11,7 +11,8 @@
     "use:design"
   ],
   "license": "SEE-SKILL",
-  "examples": 0,
+  "intent": "use",
+  "examples": 5,
   "mcp_compatible": false,
   "author": "community-import",
   "category": "design"

@@ -169,6 +169,18 @@ In the PR description, briefly explain:
 - Where the examples or source material came from
 - Any caveats or known gaps
 
+### Privacy boundary (submissions are public)
+
+This repository is public. Submissions ship the **technical core plus synthetic
+examples** only: personal names, machine paths, project titles and household
+facts must not appear anywhere in a submission folder; version numbers and
+dates are fine. `scripts/validate_submission.py` enforces this in CI and on
+`--dry-run`, and its error messages deliberately never echo matched text.
+
+**Standing rule:** when a new agent or team-member name enters the crew that
+maintains this repository, add it to `PRIVACY_BLOCKLIST` in
+`scripts/validate_submission.py` the same day the name exists.
+
 ---
 
 ## Review Process
