@@ -31,7 +31,7 @@
  *   //   {{IMAGE_REF:img-toolu_01ABC...-0}}
  *   const {
  *     fetchImageRefBytes, createProjectDir, writeProjectManifest,
- *   } = require('C:/Users/Studio/.agnt/skills/image-to-cinematic-video/scripts/save_generated_image.js');
+ *   } = require('./scripts/save_generated_image.js');
  *
  *   const projectDir = createProjectDir('scifi_chain');
  *   const srcImg     = path.join(projectDir, 'source.jpg');
@@ -50,7 +50,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const PROJECTS_ROOT = 'C:\\Users\\Studio\\AppData\\Roaming\\AGNT\\projects';
+const PROJECTS_ROOT = '%APPDATA%\\AGNT\\projects';
 const AGNT_API_BASE = process.env.AGNT_API_BASE || 'http://localhost:3333/api';
 
 function createProjectDir(slug = 'cinematic') {

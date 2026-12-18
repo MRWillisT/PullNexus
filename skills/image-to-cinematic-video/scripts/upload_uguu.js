@@ -24,7 +24,7 @@
  *
  * Usage:
  *   const { uploadUguu } = require(
- *     'C:/Users/Studio/.agnt/skills/image-to-cinematic-video/scripts/upload_uguu.js'
+ *     './scripts/upload_uguu.js'
  *   );
  *   const url = await uploadUguu('C:/path/to/source.jpg');
  *   // or pass a Buffer directly:

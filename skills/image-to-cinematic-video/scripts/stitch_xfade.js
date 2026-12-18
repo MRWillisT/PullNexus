@@ -24,7 +24,7 @@
  *
  * Usage:
  *   const { stitchXfade } = require(
- *     'C:/Users/Studio/.agnt/skills/image-to-cinematic-video/scripts/stitch_xfade.js'
+ *     './scripts/stitch_xfade.js'
  *   );
  *   await stitchXfade({
  *     clips: [scene1, scene2, scene3],       // absolute paths

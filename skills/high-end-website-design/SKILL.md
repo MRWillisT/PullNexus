@@ -70,11 +70,11 @@ For multiple slides → fire all `generate_image` calls in the SAME tool block (
 
 ## PHASE 3 — Save & Upload
 
-After generation, the image lives at `C:\Users\<USER>\AppData\Roaming\AGNT\Data\images\<imageId>.jpg`. Copy it into the project structure and upload to uguu so Seedance can consume it.
+After generation, the image lives at `%APPDATA%\AGNT\Data\images\<imageId>.jpg`. Copy it into the project structure and upload to uguu so Seedance can consume it.
 
 ```javascript
 // Standard project structure
-const projDir = 'C:\\Users\\Studio\\<project-slug>';
+const projDir = '<home>\\<project-slug>';
 fs.mkdirSync(path.join(projDir, 'images'), { recursive: true });
 fs.mkdirSync(path.join(projDir, 'videos'), { recursive: true });
 fs.mkdirSync(path.join(projDir, 'slides'), { recursive: true });
@@ -135,7 +135,7 @@ For multiple slides → fire all `seedance_api` calls in the SAME tool block (pa
 Seedance writes the MP4 to its plugin-data directory. Copy it into the project's `/videos/` folder. Path on Windows:
 
 ```
-C:\Users\<USER>\AppData\Roaming\AGNT\plugin-data\seedance\<userhash>\<filename>.mp4
+%APPDATA%\AGNT\plugin-data\seedance\<userhash>\<filename>.mp4
 ```
 
 The exact path is in the seedance_api response under `filePath`. Use that.

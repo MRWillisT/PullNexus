@@ -44,6 +44,9 @@ docs/admin.html
 converted-chats/
 knowledge_base/
 
+# Vendored package dumps (local inspection scratch, never ship)
+.tmp-mcp-inspect/
+
 # Personal / generated docs (not part of project)
 docs/freedom-bot-full-architecture.md
 docs/agent_system_blueprint.md

@@ -12,6 +12,7 @@ Usage:
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -22,6 +23,34 @@ MIN_EXAMPLES = 5
 
 # Valid values for the optional "intent" field
 VALID_INTENTS = {"use", "build", "configure", "learn"}
+
+# ── privacy boundary (structure ships, facts stay home) ───────────────────
+# The GitHub repo is PUBLIC. Rule confirmed by Jeeves/Will, Dec 18 2026:
+# technical core plus synthetic example ships; names, paths, project titles and
+# household facts stay home; versions and dates ship. Matches below are hard
+# errors in any submission. Reports name file + line + rule label only — never
+# the matched text, so CI logs cannot echo private data.
+PRIVACY_BLOCKLIST: list[tuple[re.Pattern, str]] = [
+    # real machine / user-profile paths (placeholders like <home> are fine)
+    (re.compile(r"[A-Za-z]:[\\/]Users[\\/]"), "user-profile path"),
+    (re.compile(r"[AFW]:[\\/](?:AI Projects|ComfyUI)"), "local project root path"),
+    # crew / household names (word boundary where the word is common)
+    (re.compile(r"\b(?:Jeeves|FrameShift2?|Projectionist|Showrunner|Nemotron)\b"), "crew agent name"),
+    (re.compile(r"Continuity Lead|Grok Bot|Mr_Willis|willadamson|\bwilla\b", re.I), "personal name"),
+    (re.compile(r"\bAustin\b"), "household name"),
+    # household project titles
+    (re.compile(r"Gravity Gauntlet|Sector Null|Agent Idle|Sonic spelling", re.I), "household project title"),
+    # memory store / local system tokens
+    (re.compile(r"\bfn-00\d"), "memory store fact id"),
+    (re.compile(r"Brain[\\/]MEMORY|MEMORY[\\/]facts", re.I), "memory store path"),
+    (re.compile(r"\bOpenBot\b|pull-nexus|MuseRelay|converted-chats", re.I), "private system name"),
+]
+
+# Text file suffixes scanned by the privacy check
+PRIVACY_TEXT_SUFFIXES = {
+    ".md", ".txt", ".json", ".jsonl", ".py", ".js", ".ts", ".yml",
+    ".yaml", ".sh", ".cfg", ".toml", ".rst", ".csv",
+}
 
 # Resource types that do NOT require examples.jsonl
 # Mirrors pullnexus/schema.py:NO_EXAMPLES_REQUIRED_TYPES
@@ -41,6 +70,31 @@ SKIP_PREFIXES = ("_",)
 
 
 # ── validation ───────────────────────────────────────────────────────────────
+
+def check_privacy(resource_path: Path, name: str) -> list[str]:
+    """Scan a resource folder's text files against PRIVACY_BLOCKLIST.
+
+    Returns error strings naming file, line and rule label only — the matched
+    text is deliberately never included.
+    """
+    errors: list[str] = []
+    for f in sorted(resource_path.rglob("*")):
+        if not f.is_file() or f.suffix.lower() not in PRIVACY_TEXT_SUFFIXES:
+            continue
+        try:
+            lines = f.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            continue
+        rel = f.relative_to(resource_path)
+        for lineno, line in enumerate(lines, 1):
+            for pattern, label in PRIVACY_BLOCKLIST:
+                if pattern.search(line):
+                    errors.append(
+                        f"[{name}] PRIVACY: {label} in {rel} line {lineno} "
+                        f"(use a placeholder; see public projection rule)"
+                    )
+    return errors
+
 
 def validate_resource(resource_path: Path) -> tuple[list[str], list[str]]:
     """Return (errors, warnings) for a single resource folder."""
@@ -138,6 +192,9 @@ def validate_resource(resource_path: Path) -> tuple[list[str], list[str]]:
         if not (resource_path / "eval.jsonl").exists():
             warnings.append(f"[{name}] No eval.jsonl found (recommended but not required)")
 
+    # privacy boundary (public repo: facts stay home)
+    errors.extend(check_privacy(resource_path, name))
+
     return errors, warnings
 
 
@@ -165,7 +222,7 @@ def find_changed_resources(repo_root: Path, changed_files: list[str]) -> list[Pa
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Validate PullNexus resource submissions.")
-    group = parser.add_mutually_exclusive_group(required=True)
+    group = parser.add_mutually_exclusive_group(required=False)
     group.add_argument(
         "--changed-files",
         metavar="FILE",
@@ -177,9 +234,32 @@ def main() -> int:
         metavar="DIR",
         help="One or more resource folder paths to validate directly.",
     )
+    parser.add_argument(
+        "--privacy-scan-all",
+        action="store_true",
+        help="Run only the privacy check across every resource folder.",
+    )
     args = parser.parse_args()
+    if not args.privacy_scan_all and not (args.changed_files or args.dirs):
+        parser.error("one of --changed-files or --dirs is required")
 
     repo_root = Path(__file__).resolve().parent.parent
+
+    if args.privacy_scan_all:
+        total = 0
+        for top in sorted(RESOURCE_DIRS):
+            base = repo_root / top
+            if not base.is_dir():
+                continue
+            for d in sorted(p for p in base.iterdir() if p.is_dir()):
+                if any(d.name.startswith(pfx) for pfx in SKIP_PREFIXES):
+                    continue
+                errs = check_privacy(d, d.name)
+                for e in errs:
+                    print(e)
+                total += len(errs)
+        print(f"Privacy scan: {'CLEAN' if total == 0 else str(total) + ' violation(s)'}")
+        return 1 if total else 0
 
     if args.changed_files:
         changed_path = Path(args.changed_files)

@@ -6,7 +6,7 @@
  *   The `filename` parameter you pass to `seedance_api` is treated as
  *   a RELATIVE path — the plugin prepends its own plugin-data root:
  *
- *     C:\Users\Studio\AppData\Roaming\AGNT\plugin-data\seedance\<userId>\<filename>
+ *     %APPDATA%\AGNT\plugin-data\seedance\<userId>\<filename>
  *
  *   If you pass an absolute path like
  *     filename: 'C:/.../projects/run/scenes/scene1.mp4'
@@ -22,7 +22,7 @@
  *
  * Usage:
  *   const { copySeedanceOutput, SEEDANCE_PLUGIN_DIR }
- *     = require('C:/Users/Studio/.agnt/skills/image-to-cinematic-video/scripts/copy_seedance_output.js');
+ *     = require('./scripts/copy_seedance_output.js');
  *
  *   // After: await seedance_api({ filename: 'scifi_scene1.mp4', ... })
  *   const dst = copySeedanceOutput('scifi_scene1.mp4',
@@ -35,7 +35,7 @@ const path = require('path');
 
 // Your AGNT user id — this is the folder seedance writes into. If it
 // ever changes, `fs.readdirSync(root)` to find the one non-hidden child.
-const SEEDANCE_PLUGIN_DIR = 'C:\\Users\\Studio\\AppData\\Roaming\\AGNT\\plugin-data\\seedance\\{YOUR_USER_ID}}';
+const SEEDANCE_PLUGIN_DIR = '%APPDATA%\\AGNT\\plugin-data\\seedance\\{YOUR_USER_ID}}';
 
 /**
  * Copy `filename` out of the seedance plugin directory to `destPath`.

@@ -22,7 +22,7 @@
  *
  * Usage:
  *   const { extractAndUploadLastFrame } = require(
- *     'C:/Users/Studio/.agnt/skills/image-to-cinematic-video/scripts/extract_and_upload_last_frame.js'
+ *     './scripts/extract_and_upload_last_frame.js'
  *   );
  *   const { framePath, frameUrl } =
  *     await extractAndUploadLastFrame(sceneMp4, projectDir, 'scene1');

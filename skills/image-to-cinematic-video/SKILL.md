@@ -40,7 +40,7 @@ only documents techniques that **actually worked** in production.
 
 2. **Every run gets its own project folder.** Call `createProjectDir(slug)`
    at the top. It returns an absolute path under
-   `C:\Users\Studio\AppData\Roaming\AGNT\projects\<timestamp>_<slug>\`
+   `%APPDATA%\AGNT\projects\<timestamp>_<slug>\`
    with `scenes/` and `frames/` subdirs pre-created. Every artifact
    (source image, each scene mp4, each last-frame jpg, final mp4,
    manifest.json) goes into that folder. One folder per run. No
@@ -54,7 +54,7 @@ only documents techniques that **actually worked** in production.
    uguu — fine for a run that takes ~15 min.
 
 4. **Seedance `filename` MUST be relative.** The plugin prepends
-   `C:\Users\Studio\AppData\Roaming\AGNT\plugin-data\seedance\<userId>\`
+   `%APPDATA%\AGNT\plugin-data\seedance\<userId>\`
    to whatever you pass. If you pass an absolute path, the resulting
    file lives at a double-prefixed path and ffmpeg will ENOENT. Always
    pass a plain filename like `scifi_scene1.mp4`, then immediately copy
@@ -131,8 +131,8 @@ Capture the returned ref id, e.g.
 const path = require('path');
 const {
   fetchImageRefBytes, createProjectDir,
-} = require('C:/Users/Studio/.agnt/skills/image-to-cinematic-video/scripts/save_generated_image.js');
-const { uploadUguu } = require('C:/Users/Studio/.agnt/skills/image-to-cinematic-video/scripts/upload_uguu.js');
+} = require('./scripts/save_generated_image.js');
+const { uploadUguu } = require('./scripts/upload_uguu.js');
 
 const projectDir = createProjectDir('scifi_chain');
 const srcImg = path.join(projectDir, 'source.jpg');
@@ -166,8 +166,8 @@ seedance_api(
 ### Step 4 — copy scene 1 into project + extract/upload its last frame
 
 ```js
-const { copySeedanceOutput } = require('C:/Users/Studio/.agnt/skills/image-to-cinematic-video/scripts/copy_seedance_output.js');
-const { extractAndUploadLastFrame } = require('C:/Users/Studio/.agnt/skills/image-to-cinematic-video/scripts/extract_and_upload_last_frame.js');
+const { copySeedanceOutput } = require('./scripts/copy_seedance_output.js');
+const { extractAndUploadLastFrame } = require('./scripts/extract_and_upload_last_frame.js');
 
 const scene1 = copySeedanceOutput('scifi_scene1.mp4',
                                   path.join(projectDir, 'scenes/scene1.mp4'));
@@ -219,7 +219,7 @@ seedance_api(
 ### Step 8 — copy scene 3 + extract scene 3's last frame (thumbnail only — no upload needed)
 
 ```js
-const { extractLastFrame } = require('C:/Users/Studio/.agnt/skills/image-to-cinematic-video/scripts/extract_and_upload_last_frame.js');
+const { extractLastFrame } = require('./scripts/extract_and_upload_last_frame.js');
 const scene3 = copySeedanceOutput('scifi_scene3.mp4',
                                   path.join(projectDir, 'scenes/scene3.mp4'));
 extractLastFrame(scene3, path.join(projectDir, 'frames/scene3_last.jpg'));
@@ -228,8 +228,8 @@ extractLastFrame(scene3, path.join(projectDir, 'frames/scene3_last.jpg'));
 ### Step 9 — stitch + upload final + manifest
 
 ```js
-const { stitchXfade } = require('C:/Users/Studio/.agnt/skills/image-to-cinematic-video/scripts/stitch_xfade.js');
-const { writeProjectManifest } = require('C:/Users/Studio/.agnt/skills/image-to-cinematic-video/scripts/save_generated_image.js');
+const { stitchXfade } = require('./scripts/stitch_xfade.js');
+const { writeProjectManifest } = require('./scripts/save_generated_image.js');
 
 const finalPath = path.join(projectDir, 'final.mp4');
 const { durationSec, sizeBytes } = await stitchXfade({
