@@ -24,7 +24,7 @@ except ImportError as exc:
     ) from exc
 
 from pullnexus.api import fetch_index, fetch_skill_json, fetch_skill_readme, fetch_registry
-from pullnexus.commands.recommend import rank_resources_for_problem
+from pullnexus.commands.recommend import rank_resources_for_problem, _detect_intent
 from pullnexus.commands.feedback import _FEEDBACK_DIR, _feedback_path, FEEDBACK_MIN_REPORTS
 
 mcp = FastMCP(
@@ -72,6 +72,11 @@ def pullnexus_search(
     skills = fetch_index()
     q = query.lower()
 
+    # Detect query intent so we can deprioritise mismatched skills.
+    # e.g. "what's on my MCP server" is intent=use/configure, not build —
+    # so mcp-builder / discord-bot-builder should rank lower.
+    query_intent = _detect_intent(query)  # 'setup', 'discover', or ''
+
     # Tokenise multi-word queries so "fine-tune 35B on consumer GPU" still matches axolotl/llama-factory
     import re as _re
     _STOPWORDS = {
@@ -79,6 +84,27 @@ def pullnexus_search(
         "is", "it", "at", "by", "as", "up", "how", "can", "use", "get", "set",
     }
     tokens = [t for t in _re.split(r"[\s\-_/]+", q) if len(t) > 2 and t not in _STOPWORDS]
+
+    def _intent_penalty(s: dict) -> int:
+        """Return a sort penalty (higher = ranked lower) based on intent mismatch.
+
+        When the user is discovering/using skills, resources whose primary purpose
+        is to scaffold or build something from scratch (intent=["build"]) are
+        deprioritised. When the user wants to build, installable how-to skills are
+        preferred over pure use/apply skills.
+        """
+        skill_intents = s.get("intent") or []
+        if isinstance(skill_intents, str):
+            skill_intents = [skill_intents]
+        skill_intents = [i.lower() for i in skill_intents]
+
+        if query_intent == "discover" and skill_intents and skill_intents == ["build"]:
+            # Builder-only resource, user is browsing to use something — bump down
+            return 5
+        if query_intent == "setup" and skill_intents and "build" not in skill_intents:
+            # User wants to build/set up, skill is use-only — slight bump down
+            return 2
+        return 0
 
     scored = []
     for s in skills:
@@ -90,12 +116,13 @@ def pullnexus_search(
         desc = str(s.get("description", "")).lower()
         tags_str = " ".join(str(t).lower() for t in s.get("tags", []))
         haystack = f"{name} {tags_str} {desc}"
+        penalty = _intent_penalty(s)
         if q in name or q in tags_str or q in desc:
-            scored.append((0, s))
+            scored.append((0 + penalty, s))
         elif tokens:
             hits = sum(1 for tok in tokens if tok in haystack)
             if hits:
-                scored.append((len(tokens) - hits, s))
+                scored.append((len(tokens) - hits + penalty, s))
 
     scored.sort(key=lambda x: x[0])
     results = [s for _, s in scored]
@@ -113,6 +140,7 @@ def pullnexus_search(
                 "version": r.get("version"),
                 "description": r.get("description"),
                 "tags": r.get("tags", []),
+                "intent": r.get("intent", []),
                 "installable": r.get("installable", True),
             }
             for r in results

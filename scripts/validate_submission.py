@@ -20,6 +20,9 @@ from pathlib import Path
 REQUIRED_SKILL_JSON_FIELDS = {"name", "version", "description", "tags", "license"}
 MIN_EXAMPLES = 5
 
+# Valid values for the optional "intent" field
+VALID_INTENTS = {"use", "build", "configure", "learn"}
+
 # Resource types that do NOT require examples.jsonl
 # Mirrors pullnexus/schema.py:NO_EXAMPLES_REQUIRED_TYPES
 NO_EXAMPLES_REQUIRED_TYPES = frozenset({
@@ -62,6 +65,22 @@ def validate_resource(resource_path: Path) -> tuple[list[str], list[str]]:
         errors.append(
             f"[{name}] skill.json missing required fields: {', '.join(sorted(missing_fields))}"
         )
+
+    # ── intent field (recommended) ────────────────────────────────────────────
+    intent_value = meta.get("intent")
+    if intent_value is None:
+        warnings.append(
+            f"[{name}] skill.json missing recommended 'intent' field "
+            f"(valid values: {', '.join(sorted(VALID_INTENTS))})"
+        )
+    else:
+        declared_intents = [intent_value] if isinstance(intent_value, str) else list(intent_value)
+        bad = [i for i in declared_intents if str(i).lower() not in VALID_INTENTS]
+        if bad:
+            errors.append(
+                f"[{name}] skill.json 'intent' contains invalid value(s): {bad}. "
+                f"Valid values: {sorted(VALID_INTENTS)}"
+            )
 
     # ── README.md ─────────────────────────────────────────────────────────────
     if not (resource_path / "README.md").exists():
